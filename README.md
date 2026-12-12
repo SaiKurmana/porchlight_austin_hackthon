@@ -2,6 +2,8 @@
 
 An independent bilingual housing guide for Austin and Travis County. A resident picks a situation, compares providers, opens the instructions for a call or visit and tracks the next step privately on their device.
 
+**Live demo:** https://porchlight-austin.vercel.app (prototype; verify details with the provider before calling or visiting)
+
 See [research and scope](RESEARCH.md) for evidence, caveats and the proposed pilot. [Punto Verde Manta](https://github.com/TKennedysg/punto-verde-manta) inspired the map and status workflow. This implementation uses original code, city address points and a local vector basemap. It contains no location reports or photos of residents.
 
 ## Run the standalone edition
