@@ -1,5 +1,6 @@
 import { resources } from '../../../lib/resources'
 import { check } from '../../../lib/verify.mjs'
+import { incr } from '../../../lib/store'
 function key() {
   return process.env.TAVILY_API_KEY?.trim()
 }
@@ -10,26 +11,14 @@ export function GET() {
   return reply({ configured: !!key() })
 }
 const cooldown = new Map<string, number>()
-// Shared-key protection. In-memory, so per server instance; pair with a Tavily spending cap.
+// Shared-key protection. Uses Upstash Redis when configured, otherwise per-instance memory.
 const PER_IP = Number(process.env.CHECKS_PER_IP_HOUR) || 10
 const PER_DAY = Number(process.env.CHECKS_PER_DAY) || 300
-const hits = new Map<string, number[]>()
-let day = { date: '', n: 0 }
-function limited(ip: string) {
+async function limited(ip: string) {
   const now = Date.now()
-  const today = new Date(now).toISOString().slice(0, 10)
-  if (day.date !== today) day = { date: today, n: 0 }
-  if (day.n >= PER_DAY) return true
-  const recent = (hits.get(ip) || []).filter((t) => t > now - 3600000)
-  if (recent.length >= PER_IP) {
-    hits.set(ip, recent)
-    return true
-  }
-  recent.push(now)
-  hits.set(ip, recent)
-  day.n++
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => t > now - 3600000)) hits.delete(k)
-  return false
+  const day = new Date(now).toISOString().slice(0, 10)
+  if ((await incr('chk:day:' + day, 86400)) > PER_DAY) return true
+  return (await incr('chk:ip:' + ip + ':' + Math.floor(now / 3600000), 3600)) > PER_IP
 }
 export async function POST(req: Request) {
   if (
@@ -52,7 +41,7 @@ export async function POST(req: Request) {
   const serverKey = key()
   if (serverKey && !body.key) {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
-    if (limited(ip)) return reply({ error: 'quota' }, 429)
+    if (await limited(ip)) return reply({ error: 'quota' }, 429)
     if ((cooldown.get(item.id) || 0) > Date.now()) return reply({ error: 'wait' }, 429)
     cooldown.set(item.id, Date.now() + 30000)
   }

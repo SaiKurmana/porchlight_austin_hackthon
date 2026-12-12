@@ -1541,3 +1541,30 @@ dialog::backdrop {
     font-size: 1.25rem;
   }
 }
+
+.verify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 0.85rem;
+}
+.verify .outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stamp {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.stamp.ok {
+  color: #1d6b3a;
+}
+.stamp.warn {
+  color: #9a5b00;
+}

@@ -297,6 +297,57 @@ export default function Home() {
     } else show(null)
   }
   const count = Object.keys(plan).length
+  type Vs = { status: string; mode: string; at: string }
+  const [vstat, setV] = useState<{ at: string; items: Record<string, Vs> }>({ at: '', items: {} }),
+    [verifying, setVerifying] = useState(false)
+  useEffect(() => {
+    fetch('/api/status')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.items && Object.keys(d.items).length) setV(d)
+        else verifyAll()
+      })
+      .catch(() => {})
+  }, [])
+  async function verifyAll() {
+    setVerifying(true)
+    try {
+      const r = await fetch('/api/status', { method: 'POST' })
+      const d = await r.json()
+      if (d?.items) setV(d)
+      else T(t('Could not run the checks. Try again soon.', 'No se pudo consultar. Inténtalo de nuevo.'))
+    } catch {
+      T(t('Could not run the checks. Try again soon.', 'No se pudo consultar. Inténtalo de nuevo.'))
+    } finally {
+      setVerifying(false)
+    }
+  }
+  const clock = (iso: string) =>
+    new Date(iso).toLocaleTimeString(lang ? 'es-US' : 'en-US', {
+      timeZone: 'America/Chicago',
+      hour: 'numeric',
+      minute: '2-digit',
+    }) + ' CT'
+  const seen = Object.values(vstat.items)
+  const nOk = seen.filter((v) => v.status === 'match').length
+  const nPage = seen.filter((v) => v.status === 'found').length
+  const nReview = seen.filter((v) => v.status === 'review').length
+  const stamp = (r: Resource) => {
+    const v = vstat.items[r.id]
+    if (!v || v.status === 'unavailable') return null
+    const via = v.mode === 'tavily' ? 'Tavily' : t('page check', 'consulta')
+    const text =
+      v.status === 'match'
+        ? t('Phone confirmed on source page', 'Teléfono confirmado en la fuente')
+        : v.status === 'found'
+          ? t('Source page responded', 'La fuente respondió')
+          : t('Review number before calling', 'Revisa el número antes de llamar')
+    return (
+      <span className={'stamp ' + (v.status === 'review' ? 'warn' : 'ok')}>
+        {v.status === 'review' ? '⚠' : '✓'} {text} · {via} · {clock(v.at)}
+      </span>
+    )
+  }
   const more = modes.length + Number(only)
   useEffect(() => {
     try {
@@ -641,6 +692,22 @@ export default function Home() {
               {map ? t('List', 'Lista') : t('Map', 'Mapa')}
             </button>
           </div>
+          <div className="verify">
+            <button className="outline" disabled={verifying} onClick={verifyAll}>
+              <Check size={16} />
+              {verifying
+                ? t('Checking all sources…', 'Consultando todas las fuentes…')
+                : t('Check all sources with Tavily', 'Consultar todas las fuentes con Tavily')}
+            </button>
+            <span role="status">
+              {vstat.at
+                ? t(
+                    nOk + ' phones confirmed · ' + nPage + ' pages responded · ' + nReview + ' to review · ' + clock(vstat.at),
+                    nOk + ' teléfonos confirmados · ' + nPage + ' fuentes respondieron · ' + nReview + ' por revisar · ' + clock(vstat.at),
+                  )
+                : t('Not checked yet', 'Aún sin consultar')}
+            </span>
+          </div>
           <div className="scroll" ref={results}>
             {row && (
               <div className="advice">
@@ -708,6 +775,7 @@ export default function Home() {
                         </span>
                       )}
                     </span>
+                    {stamp(r)}
                   </span>
                 </button>
                 {mark(r)}

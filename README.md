@@ -6,6 +6,18 @@ An independent bilingual housing guide for Austin and Travis County. A resident 
 
 See [research and scope](RESEARCH.md) for evidence, caveats and the proposed pilot. [Punto Verde Manta](https://github.com/TKennedysg/punto-verde-manta) inspired the map and status workflow. This implementation uses original code, city address points and a local vector basemap. It contains no location reports or photos of residents.
 
+![Porchlight Austin with live Tavily verification badges](public/screenshot.png)
+
+## 60-second demo
+
+1. Open the [live app](https://porchlight-austin.vercel.app). Every listing shows a badge such as "Phone confirmed on source page · Tavily · 2:27 PM CT". The strip above the list summarizes all 18 sources.
+2. Select **Help me choose** → **I'm behind on rent**. The guide reorders the list and puts Austin Public Health first.
+3. Open **Austin Public Health** to see how to start, what to prepare and what to ask.
+4. Under **Sources & updates**, select **Check with Tavily** to re-run Search and Extract against the city's pages and see a fresh timestamp.
+5. Select **Check all sources with Tavily** to verify every listing at once. Results are shared and cached for ten minutes.
+6. Save the resource, set a follow-up date and reload. The plan stays in your browser only.
+7. Switch to **Español**. Every screen has an equivalent action.
+
 ## Run the standalone edition
 
 Use Node 22.18+ or Node 24.
@@ -43,7 +55,7 @@ Running with `--tavily` requires a server key and consumes credits. Review failu
 
 ## Privacy and limits
 
-Bookmarks, follow-up dates, statuses and language live in browser storage. Anyone using that browser profile can see them. Use the trash icon to remove an entry. A plan does not create a city request, reserve a bed or send reminders. For a public installation with a shared key, add authentication or a shared rate limiter and a spending cap. The current short per-resource cooldown is local to a server process. Have participating agencies review the content and Spanish translation before public rollout.
+Bookmarks, follow-up dates, statuses and language live in browser storage. Anyone using that browser profile can see them. Use the trash icon to remove an entry. A plan does not create a city request, reserve a bed or send reminders. For a public installation with a shared key, add authentication or a shared rate limiter and a spending cap. Limits use Upstash Redis when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or the Vercel `KV_REST_API_*` equivalents) are set, and fall back to per-process memory otherwise. Have participating agencies review the content and Spanish translation before public rollout.
 
 ## Map and type
 
